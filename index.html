@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>용기낸 걸음 - 학교 급식 잔반 나눔 & 이웃 배달 지원</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Tailwind Custom Colors Configuration -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            emerald: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              300: '#6ee7b7',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+              950: '#022c22',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- React 18 & ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel Standalone for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #f8fafc;
+      margin: 0;
+      padding: 0;
+    }
+    /* Smooth Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #10b981;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // SVG Icon Helpers to ensure reliable rendering without external bundle errors
+    function Icon({ d, className = "w-5 h-5", viewBox = "0 0 24 24", strokeWidth = "2", fill = "none" }) {
+      return (
+        <svg className={className} viewBox={viewBox} fill={fill} stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+          {Array.isArray(d) ? d.map((path, idx) => <path key={idx} d={path} />) : <path d={d} />}
+        </svg>
+      );
+    }
+
+    const Icons = {
+      Utensils: (props) => <Icon {...props} d={["M18 2v6h3v14h-3v-8h-2v8h-3V2h2v6h1V2h2z", "M4 2v7a4 4 0 0 0 4 4v9h3V2H4z"]} />,
+      MapPin: (props) => <Icon {...props} d={["M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z", "M12 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"]} />,
+      Footprints: (props) => <Icon {...props} d={["M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.5V16c0 1.1-.9 2-2 2s-2-.9-2-2z", "M14 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C8.63 6 8 7.8 8 9.5c0 3.11 2 5.66 2 8.5V20c0 1.1.9 2 2 2s2-.9 2-2z"]} />,
+      Award: (props) => <Icon {...props} d={["M12 15l-3.5 3.5 1-4.5-3.5-3.5 4.5-.5L12 6l1.5 4 4.5.5-3.5 3.5 1 4.5z", "M12 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"]} />,
+      PlusCircle: (props) => <Icon {...props} d={["M12 8v8", "M8 12h8", "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"]} />,
+      Truck: (props) => <Icon {...props} d={["M1 3h15v13H1z", "M16 8h4l3 3v5h-7V8z", "M5.5 18.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", "M18.5 18.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"]} />,
+      Building2: (props) => <Icon {...props} d={["M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18", "M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2", "M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2", "M10 6h4", "M10 10h4", "M10 14h4", "M10 18h4"]} />,
+      User: (props) => <Icon {...props} d={["M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2", "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"]} />,
+      CheckCircle2: (props) => <Icon {...props} d={["M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z", "M9 12l2 2 4-4"]} />,
+      Clock: (props) => <Icon {...props} d={["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M12 6v6l4 2"]} />,
+      ChevronRight: (props) => <Icon {...props} d="M9 18l6-6-6-6" />,
+      AlertCircle: (props) => <Icon {...props} d={["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M12 8v4", "M12 16h.01"]} />,
+      Heart: (props) => <Icon {...props} d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />,
+      RefreshCw: (props) => <Icon {...props} d={["M23 4v6h-6", "M1 20v-6h6", "M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"]} />,
+      Sparkles: (props) => <Icon {...props} d={["M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"]} />,
+      Package: (props) => <Icon {...props} d={["M16.5 9.4 7.55 4.24", "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z", "M3.27 6.96 12 12.01l8.73-5.05", "M12 22.08V12"]} />,
+      Gift: (props) => <Icon {...props} d={["M20 12v10H4V12", "M22 7H2v5h20V7z", "M12 22V7", "M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z", "M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"]} />,
+      Bike: (props) => <Icon {...props} d={["M5.5 17.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", "M18.5 17.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", "M15 6h2", "M12 17.5V14l-3-3 4-3 2 3h3"]} />,
+      HeartHandshake: (props) => <Icon {...props} d={["M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z", "M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08c.82.82 2.13.85 3 .07l2.07-1.9", "M16 11l-2 2.2c-.8.8-2.1.8-2.9 0a2.07 2.07 0 0 1 0-2.9l1.8-1.8"]} />,
+      Car: (props) => <Icon {...props} d={["M14 16H9m10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-14 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z", "M5 17h-2v-6l2-5h14l2 5v6h-2", "M7 11h10"]} />,
+      CheckCircle: (props) => <Icon {...props} d={["M22 11.08V12a10 10 0 1 1-5.93-9.14", "M22 4 12 14.01l-3-3"]} />,
+      ShieldCheck: (props) => <Icon {...props} d={["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z", "M9 12l2 2 4-4"]} />,
+      Compass: (props) => <Icon {...props} d={["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M16.24 7.76l-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"]} />,
+      MapIcon: (props) => <Icon {...props} d={["M1 6v15l7-4 8 4 7-4V2l-7 4-8-4-7 4z", "M8 2v15", "M16 6v15"]} />,
+      Crosshair: (props) => <Icon {...props} d={["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M22 12h-4", "M6 12H2", "M12 6V2", "M12 22v-4"]} />,
+      X: (props) => <Icon {...props} d={["M18 6L6 18", "M6 6l12 12"]} />
+    };
+
+    // '용기(그릇 容器 + 용감/사랑 勇氣)'와 '걸음(발걸음 👣)'의 세련된 초록색 톤 시그니처 아이콘
+    function CourageousWalkLogoIcon({ className = "w-6 h-6" }) {
+      return (
+        <svg className={className} viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          {/* 1. 용기 (그릇 容器) - 세련된 에메랄드 & 제이드 그린 보울 */}
+          <path 
+            d="M7 16C7 22.6274 11.9249 26 18 26C24.0751 26 29 22.6274 29 16H7Z" 
+            fill="url(#emeraldBowlGradient)"
+            filter="drop-shadow(0px 2px 4px rgba(6, 95, 70, 0.3))"
+          />
+          <path 
+            d="M6 16C6 15.1716 6.67157 14.5 7.5 14.5H28.5C29.3284 14.5 30 15.1716 30 16C30 16.8284 29.3284 17.5 28.5 17.5H7.5C6.67157 17.5 6 16.8284 6 16Z" 
+            fill="#FFFFFF" 
+            opacity="0.95"
+          />
+          
+          {/* 2. 용기 (용감/사랑 勇氣) - 따뜻하게 피어오르는 온기의 하트 & 희망 스파클 */}
+          <path 
+            d="M18 5.8C16.3 3.4 12.8 3.9 12.8 6.9C12.8 9.9 18 12.8 18 12.8C18 12.8 23.2 9.9 23.2 6.9C23.2 3.9 19.7 3.4 18 5.8Z" 
+            fill="#F43F5E" 
+          />
+          {/* 희망의 반짝이 스파클 */}
+          <path 
+            d="M26 5.5L26.8 7.3L28.6 8.1L26.8 8.9L26 10.7L25.2 8.9L23.4 8.1L25.2 7.3L26 5.5Z" 
+            fill="#FBBF24" 
+          />
+          <path 
+            d="M10 7.5L10.5 8.7L11.7 9.2L10.5 9.7L10 10.9L9.5 9.7L8.3 9.2L9.5 8.7L10 7.5Z" 
+            fill="#34D399" 
+          />
+
+          {/* 3. 걸음 (발걸음 & 이동 👣) - 희망을 향해 나아가는 발자국 길 */}
+          <path 
+            d="M7.5 29.5C11.5 31.8 17 32.2 21.5 30.8C25 29.6 27 27.8 29.5 28.8" 
+            stroke="#FBBF24" 
+            strokeWidth="2.8" 
+            strokeLinecap="round" 
+          />
+          {/* 걸음 동선 표식 점들 */}
+          <circle cx="29" cy="28.8" r="2.2" fill="#34D399" />
+          <circle cx="22.5" cy="30.5" r="1.6" fill="#FBBF24" />
+          <circle cx="16" cy="31.5" r="1.3" fill="#60A5FA" />
+
+          {/* Gradients */}
+          <defs>
+            <linearGradient id="emeraldBowlGradient" x1="7" y1="16" x2="29" y2="26" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#10B981" />
+              <stop offset="0.5" stopColor="#059669" />
+              <stop offset="1" stopColor="#047857" />
+            </linearGradient>
+          </defs>
+        </svg>
+      );
+    }
+
+    const INITIAL_ITEMS = [
+      {
+        id: 'item-1',
+        title: '영양 균형 한식 급식 세트 (제육볶음 & 잡채)',
+        providerName: '서울 중앙고등학교 급식실',
+        providerType: 'SCHOOL',
+        portionsLeft: 15,
+        totalPortions: 20,
+        address: '서울시 종로구 창덕궁길 12',
+        lat: 37.579,
+        lng: 126.988,
+        welfareCenter: '종로구 종합사회복지관',
+        welfareLat: 37.575,
+        welfareLng: 126.985,
+        pickupWindow: '오늘 16:30 ~ 18:00',
+        expiryMinutes: 120,
+        walkTimeMinutes: 12,
+        walkDistanceMeters: 850,
+        deliveryTimeMinutes: 18,
+        imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80',
+        description: '오늘 급식으로 조리된 제육볶음, 친환경 잡채, 콩나물국 및 계절 반찬입니다. 철저한 위생 관리 하에 보관 중입니다.',
+        createdAt: '10분 전'
+      },
+      {
+        id: 'item-2',
+        title: '유기농 식빵 & 단팥빵 모듬 세트',
+        providerName: '햇살 베이커리 (혜화점)',
+        providerType: 'SMALL_BUSINESS',
+        portionsLeft: 6,
+        totalPortions: 10,
+        address: '서울시 종로구 대학로 101',
+        lat: 37.582,
+        lng: 127.001,
+        welfareCenter: '혜화동 지역아동복지센터',
+        welfareLat: 37.585,
+        welfareLng: 127.003,
+        pickupWindow: '오늘 18:00 ~ 19:30',
+        expiryMinutes: 180,
+        walkTimeMinutes: 8,
+        walkDistanceMeters: 550,
+        deliveryTimeMinutes: 14,
+        imageUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80',
+        description: '당일 생산된 당일 판매 잔여 천연발효종 빵과 고소한 단팥빵 포장 제품입니다.',
+        createdAt: '25분 전'
+      },
+      {
+        id: 'item-3',
+        title: '수제 돈가스 & 양배추 샐러드 팩',
+        providerName: '한국초등학교 급식실',
+        providerType: 'SCHOOL',
+        portionsLeft: 25,
+        totalPortions: 30,
+        address: '서울시 중구 퇴계로 88',
+        lat: 37.561,
+        lng: 126.995,
+        welfareCenter: '중구 다솜 복지관',
+        welfareLat: 37.563,
+        welfareLng: 126.992,
+        pickupWindow: '오늘 16:00 ~ 17:30',
+        expiryMinutes: 90,
+        walkTimeMinutes: 15,
+        walkDistanceMeters: 1100,
+        deliveryTimeMinutes: 22,
+        imageUrl: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=600&q=80',
+        description: '국산 돼지고기로 당일 튀겨낸 등심 돈가스 및 드레싱 샐러드입니다. 온열 용기에 보관 중입니다.',
+        createdAt: '5분 전'
+      }
+    ];
+
+    const WELFARE_CENTERS = [
+      { id: 'w-1', name: '종로구 종합사회복지관', address: '서울시 종로구 이화장길 42', lat: 37.575, lng: 126.985 },
+      { id: 'w-2', name: '혜화동 지역아동복지센터', address: '서울시 종로구 혜화로 12', lat: 37.585, lng: 127.003 },
+      { id: 'w-3', name: '중구 다솜 복지관', address: '서울시 중구 필동로 15', lat: 37.563, lng: 126.992 }
+    ];
+
+    const DAILY_ESSENTIALS = [
+      {
+        id: 'ess-1',
+        title: '친환경 도톰한 3겹 롤휴지 (12롤)',
+        pointsRequired: 500,
+        category: '위생용품',
+        imageUrl: 'https://images.unsplash.com/photo-1584556812952-905ffd0c611a?auto=format&fit=crop&w=600&q=80',
+        description: '무부형제 100% 천연펄프 3겹 롤휴지 세트입니다.'
+      },
+      {
+        id: 'ess-2',
+        title: '유기농 신선 햅쌀 (2kg)',
+        pointsRequired: 800,
+        category: '식료품',
+        imageUrl: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&q=80',
+        description: '구수하고 찰기 있는 국산 고품질 햅쌀입니다.'
+      },
+      {
+        id: 'ess-3',
+        title: '영양 진한 라면 모듬팩 (5입)',
+        pointsRequired: 300,
+        category: '식료품',
+        imageUrl: 'https://images.unsplash.com/photo-1612927601601-6638404737ce?auto=format&fit=crop&w=600&q=80',
+        description: '온 가족이 즐길 수 있는 안성맞춤 라면 5개입 팩입니다.'
+      },
+      {
+        id: 'ess-4',
+        title: '덴탈케어 치약 & 칫솔 4인 세트',
+        pointsRequired: 400,
+        category: '생활용품',
+        imageUrl: 'https://images.unsplash.com/photo-1559757175-5700dde675bc?auto=format&fit=crop&w=600&q=80',
+        description: '구강 건강을 위한 항균 칫솔과 한방 치약 세트입니다.'
+      },
+      {
+        id: 'ess-5',
+        title: '고농축 친환경 세탁세제 (1.5L)',
+        pointsRequired: 600,
+        category: '위생용품',
+        imageUrl: 'https://images.unsplash.com/photo-1610557892470-55d9e80c0bce?auto=format&fit=crop&w=600&q=80',
+        description: '피부 자극 없는 안심 고농축 액상 세탁세제입니다.'
+      }
+    ];
+
+    const DELIVERER_VOUCHERS = [
+      {
+        id: 'v-1',
+        title: '햇살 베이커리 5,000원 모바일 쿠폰',
+        providerName: '햇살 베이커리 (혜화점)',
+        category: '소상공인 식음료',
+        pointsRequired: 500,
+        imageUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80',
+        description: '지역 소상공인 협업! 햇살 베이커리 전 품목에서 사용할 수 있는 5,000원 모바일 상품권입니다.'
+      },
+      {
+        id: 'v-2',
+        title: '정성 한식당 10,000원 식사 쿠폰',
+        providerName: '정성 한식당',
+        category: '소상공인 식음료',
+        pointsRequired: 900,
+        imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80',
+        description: '따뜻한 한 끼 식사를 위한 소상공인 가맹점 10,000원 식사 쿠폰입니다.'
+      },
+      {
+        id: 'v-3',
+        title: '동네 마을카페 아메리카노 2잔 이용권',
+        providerName: '마을 카페',
+        category: '소상공인 식음료',
+        pointsRequired: 400,
+        imageUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80',
+        description: '배달 봉사 후 시원한/따뜻한 커피 한 잔의 여유를 느껴보세요.'
+      }
+    ];
+
+    function App() {
+      const [role, setRole] = useState('INITIAL'); // 'INITIAL' | 'RECIPIENT' | 'PROVIDER' | 'DELIVERER'
+      const [activeTab, setActiveTab] = useState('ITEMS'); // 'ITEMS' | 'MAP' | 'REWARDS' | 'MY_REQUESTS'
+      const [providerTab, setProviderTab] = useState('REGISTER'); 
+      const [delivererTab, setDelivererTab] = useState('AVAILABLE'); 
+
+      const [items, setItems] = useState(INITIAL_ITEMS);
+      const [stepsToday, setStepsToday] = useState(6450);
+      const [stepPoints, setStepPoints] = useState(645);
+      const [delivererPoints, setDelivererPoints] = useState(3200); 
+      const [delivererRedeemedRewards, setDelivererRedeemedRewards] = useState([]);
+      const [completedDeliveriesCount, setCompletedDeliveriesCount] = useState(14);
+      const [isSimulatingWalk, setIsSimulatingWalk] = useState(false);
+
+      // User Current Simulated GPS Location
+      const [userLocation, setUserLocation] = useState({
+        address: '서울시 종로구 대학로 8길 22',
+        lat: 37.5765,
+        lng: 126.9920
+      });
+
+      const [myReservations, setMyReservations] = useState([
+        {
+          id: 'res-99',
+          itemId: 'item-1',
+          title: '영양 균형 한식 급식 세트 (제육볶음 & 잡채)',
+          providerName: '서울 중앙고등학교 급식실',
+          welfareCenter: '종로구 종합사회복지관',
+          receiveType: 'WALK',
+          walkTimeMinutes: 12,
+          walkDistanceMeters: 850,
+          deliveryTimeMinutes: 18,
+          status: 'TRANSPORTING',
+          requestedAt: '오늘 14:20',
+          pickupCode: 'EC-7842',
+          recipientAddress: '서울시 종로구 이화장길 15 201호',
+          recipientPhone: '010-38**-****',
+          deliveryNotes: '문 앞에 살포시 놓아주시고 노크 부탁드립니다.',
+          assignedDeliverer: null,
+          transportationMode: null
+        }
+      ]);
+
+      const [redeemedRewards, setRedeemedRewards] = useState([]);
+      const [selectedItem, setSelectedItem] = useState(null);
+      const [toastMessage, setToastMessage] = useState(null);
+
+      useEffect(() => {
+        let interval = null;
+        if (isSimulatingWalk) {
+          interval = setInterval(() => {
+            setStepsToday((prevSteps) => {
+              const next = prevSteps + 15;
+              setStepPoints(Math.floor(next / 10));
+              return next;
+            });
+          }, 300);
+        } else {
+          clearInterval(interval);
+        }
+        return () => clearInterval(interval);
+      }, [isSimulatingWalk]);
+
+      const showToast = (msg) => {
+        setToastMessage(msg);
+        setTimeout(() => setToastMessage(null), 3500);
+      };
+
+      const handleRequestMeal = (item, receiveType) => {
+        if (item.portionsLeft <= 0) {
+          showToast('❌ 이미 모든 수량이 마감되었습니다.');
+          return;
+        }
+
+        setItems((prev) =>
+          prev.map((i) => (i.id === item.id ? { ...i, portionsLeft: i.portionsLeft - 1 } : i))
+        );
+
+        const newRes = {
+          id: `res-${Date.now()}`,
+          itemId: item.id,
+          title: item.title,
+          providerName: item.providerName,
+          welfareCenter: item.welfareCenter,
+          receiveType: receiveType,
+          walkTimeMinutes: item.walkTimeMinutes || 10,
+          walkDistanceMeters: item.walkDistanceMeters || 750,
+          deliveryTimeMinutes: item.deliveryTimeMinutes || 15,
+          status: receiveType === 'DELIVERY' ? 'WAITING_FOR_DELIVERER' : 'REQUESTED',
+          requestedAt: '방금 전',
+          pickupCode: `EC-${Math.floor(1000 + Math.random() * 9000)}`,
+          recipientAddress: userLocation.address,
+          recipientPhone: '010-12**-****',
+          deliveryNotes: '부재 시 문 앞에 놓아주세요.',
+          assignedDeliverer: null,
+          transportationMode: null
+        };
+
+        setMyReservations([newRes, ...myReservations]);
+        setSelectedItem(null);
+        setActiveTab('MY_REQUESTS');
+        
+        if (receiveType === 'WALK') {
+          showToast(`🎉 신청 완료! 도보 약 ${newRes.walkTimeMinutes}분 소요 예정. 직접 걸어가서 수령 시 걸음수 포인트가 적립됩니다.`);
+        } else {
+          showToast(`🛵 배달 신청 완료! 이웃 봉사 라이더 매칭 시 지정 복지관에서 집으로 신속 배달됩니다.`);
+        }
+      };
+
+      const handleAdvanceLogisticsStatus = (resId) => {
+        setMyReservations((prev) =>
+          prev.map((res) => {
+            if (res.id === resId) {
+              if (res.status === 'REQUESTED') return { ...res, status: 'TRANSPORTING' };
+              if (res.status === 'TRANSPORTING') return { ...res, status: 'READY_FOR_PICKUP' };
+              if (res.status === 'READY_FOR_PICKUP') {
+                if (res.receiveType === 'WALK') {
+                  setStepPoints((p) => p + 150);
+                  showToast('🎉 걸어가서 픽업 완료! 추가 150P 보너스가 적립되었습니다.');
+                } else {
+                  showToast('🎉 음식을 전달받아 수령 완료 처리되었습니다.');
+                }
+                return { ...res, status: 'COMPLETED' };
+              }
+            }
+            return res;
+          })
+        );
+      };
+
+      const handleAcceptDelivery = (resId, transportMode) => {
+        setMyReservations((prev) =>
+          prev.map((res) => {
+            if (res.id === resId) {
+              return {
+                ...res,
+                status: 'DELIVERING',
+                assignedDeliverer: '이웃 따뜻한 봉사자',
+                transportationMode: transportMode
+              };
+            }
+            return res;
+          })
+        );
+        showToast(`🛵 배달 봉사 수락 완료! (${transportMode} 이동). 복지관에서 수거 후 전달해주세요.`);
+      };
+
+      const handleUpdateDeliveryStatus = (resId, nextStatus) => {
+        setMyReservations((prev) =>
+          prev.map((res) => {
+            if (res.id === resId) {
+              if (nextStatus === 'COMPLETED') {
+                const rewardPoints = 250;
+                setDelivererPoints((p) => p + rewardPoints);
+                setCompletedDeliveriesCount((c) => c + 1);
+                showToast(`❤️ 배달 완료! 봉사 감사 포인트 +${rewardPoints}P 적립 완료!`);
+              } else if (nextStatus === 'PICKED_UP') {
+                showToast('📦 복지관에서 잔반 음식 수거 완료! 수급자 자택으로 이동을 시작합니다.');
+              }
+              return { ...res, status: nextStatus };
+            }
+            return res;
+          })
+        );
+      };
+
+      const handleRedeemEssential = (essential) => {
+        if (stepPoints < essential.pointsRequired) {
+          showToast(`⚠️ 포인트가 부족합니다. (필요: ${essential.pointsRequired}P / 보유: ${stepPoints}P)`);
+          return;
+        }
+
+        setStepPoints((prev) => prev - essential.pointsRequired);
+        setRedeemedRewards((prev) => [
+          {
+            ...essential,
+            redeemedAt: new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+            claimCode: `GIFT-${Math.floor(10000 + Math.random() * 90000)}`
+          },
+          ...prev
+        ]);
+
+        showToast(`🎁 '${essential.title}' 생필품 신청 완료! 복지관에서 수령 가능합니다.`);
+      };
+
+      const handleDelivererRedeem = (voucher) => {
+        if (delivererPoints < voucher.pointsRequired) {
+          showToast(`⚠️ 봉사 포인트가 부족합니다. (필요: ${voucher.pointsRequired}P / 보유: ${delivererPoints}P)`);
+          return;
+        }
+
+        setDelivererPoints((prev) => prev - voucher.pointsRequired);
+        const newRedeemed = {
+          ...voucher,
+          redeemedAt: new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          couponCode: `VOUCHER-${Math.floor(100000 + Math.random() * 900000)}`
+        };
+        setDelivererRedeemedRewards((prev) => [newRedeemed, ...prev]);
+        showToast(`🎁 '${voucher.title}' 교환 완료! 쿠폰 바코드가 발급되었습니다.`);
+      };
+
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
+          <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-xs">
+            <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+              <div 
+                onClick={() => setRole('INITIAL')} 
+                className="flex items-center gap-2.5 cursor-pointer group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-slate-900 via-emerald-950 to-slate-900 flex items-center justify-center text-white shadow-md shadow-emerald-900/20 group-hover:scale-105 transition-transform border border-emerald-500/40 p-1.5 relative overflow-hidden">
+                  <div className="absolute inset-0 bg-emerald-500/20 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <CourageousWalkLogoIcon className="w-8 h-8 relative z-10" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-extrabold text-lg text-slate-800 tracking-tight">용기낸 걸음</span>
+                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1 border border-emerald-300">
+                      <span>🥣+❤️+👣</span>
+                      <span>Courageous Walk</span>
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 -mt-0.5">학교 잔반 나눔 & 이웃 도보·교통 배달 지원</p>
+                </div>
+              </div>
+
+              {role !== 'INITIAL' && (
+                <div className="flex items-center gap-2">
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value)}
+                    className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 transition-colors text-slate-700 cursor-pointer outline-none shadow-xs"
+                  >
+                    <option value="RECIPIENT">🙋‍♂️ 수급자 모드</option>
+                    <option value="DELIVERER">🛵 배달자(봉사) 모드</option>
+                    <option value="PROVIDER">🏫 배급자 모드</option>
+                  </select>
+
+                  {role === 'RECIPIENT' && (
+                    <div 
+                      onClick={() => setActiveTab('REWARDS')}
+                      className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 px-3 py-1 rounded-full cursor-pointer hover:bg-emerald-100 transition-colors"
+                    >
+                      <Icons.Footprints className="w-4 h-4 text-emerald-600" />
+                      <span className="text-xs font-bold text-emerald-900">{stepPoints.toLocaleString()} P</span>
+                      <Icons.Gift className="w-3.5 h-3.5 text-amber-500 ml-0.5" />
+                    </div>
+                  )}
+
+                  {role === 'DELIVERER' && (
+                    <div 
+                      onClick={() => setDelivererTab('DELIVERER_REWARDS')}
+                      className="flex items-center gap-1.5 bg-amber-50 border border-amber-300 px-3 py-1 rounded-full cursor-pointer hover:bg-amber-100 transition-colors"
+                    >
+                      <Icons.HeartHandshake className="w-4 h-4 text-amber-600" />
+                      <span className="text-xs font-bold text-amber-900">{delivererPoints.toLocaleString()} P</span>
+                      <Icons.Gift className="w-3.5 h-3.5 text-amber-600 ml-0.5" />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </header>
+
+          {/* Floating Toast Notification */}
+          {toastMessage && (
+            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-2 border border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-200 max-w-sm text-center">
+              <Icons.Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>{toastMessage}</span>
+            </div>
+          )}
+
+          {/* Main Container */}
+          <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6">
+            {role === 'INITIAL' && (
+              <InitialRoleSelector onSelectRole={(r) => setRole(r)} />
+            )}
+
+            {role === 'RECIPIENT' && (
+              <RecipientView 
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+                items={items}
+                stepsToday={stepsToday}
+                stepPoints={stepPoints}
+                isSimulatingWalk={isSimulatingWalk}
+                setIsSimulatingWalk={setIsSimulatingWalk}
+                onSelectItem={(item) => setSelectedItem(item)}
+                myReservations={myReservations}
+                onAdvance={handleAdvanceLogisticsStatus}
+                redeemedRewards={redeemedRewards}
+                onRedeemEssential={handleRedeemEssential}
+                userLocation={userLocation}
+              />
+            )}
+
+            {role === 'PROVIDER' && (
+              <ProviderView 
+                providerTab={providerTab}
+                setProviderTab={setProviderTab}
+                items={items}
+                setItems={setItems}
+                showToast={showToast}
+              />
+            )}
+
+            {role === 'DELIVERER' && (
+              <DelivererView 
+                delivererTab={delivererTab}
+                setDelivererTab={setDelivererTab}
+                reservations={myReservations}
+                delivererPoints={delivererPoints}
+                completedCount={completedDeliveriesCount}
+                onAcceptDelivery={handleAcceptDelivery}
+                onUpdateStatus={handleUpdateDeliveryStatus}
+                redeemedVouchers={delivererRedeemedRewards}
+                onDelivererRedeem={handleDelivererRedeem}
+              />
+            )}
+          </main>
+
+          {/* Meal Detail Modal */}
+          {selectedItem && (
+            <MealDetailModal 
+              item={selectedItem} 
+              onClose={() => setSelectedItem(null)} 
+              onConfirm={(item, type) => handleRequestMeal(item, type)} 
+            />
+          )}
+
+          <footer className="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 mt-auto">
+            <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Icons.Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
+                <span>용기낸 걸음 - 학교 급식 잔반 선순환 & 이웃 배달 봉사 지원 플랫폼</span>
+              </div>
+              <p>© 2026 용기낸 걸음. 따뜻한 지역 복지 네트워크.</p>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    function InitialRoleSelector({ onSelectRole }) {
+      return (
+        <div className="py-6 sm:py-10 flex flex-col items-center justify-center max-w-4xl mx-auto">
+          <div className="mb-5 flex items-center justify-center">
+            <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-slate-950 via-emerald-950 to-slate-900 flex items-center justify-center shadow-xl shadow-emerald-900/30 border-2 border-emerald-500/50 p-3 group hover:scale-105 transition-transform relative">
+              <div className="absolute inset-0 rounded-3xl bg-emerald-500/20 blur-md -z-10" />
+              <CourageousWalkLogoIcon className="w-14 h-14" />
+            </div>
+          </div>
+
+          <div className="text-center space-y-3 mb-8">
+            <span className="px-3.5 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-full inline-block border border-emerald-300">
+              지구와 이웃을 위한 따뜻한 용기(容器·勇氣)와 나눔의 걸음(👣)
+            </span>
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              용기낸 걸음<br className="hidden sm:inline" />
+              <span className="text-emerald-600"> 잔반 나눔 & GPS 지도 기반 이웃 배달 지원</span>
+            </h1>
+            <p className="text-sm text-slate-600 max-w-2xl mx-auto">
+              학교 및 소상공인에서 남는 음식을 나눕니다. 취약계층은 걸어가서 픽업(생필품 교환 포인트) 또는 이웃 배달을 지원받고, 이웃 봉사자는 도보/자전거/차량으로 따뜻한 배달에 동참합니다.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
+            {/* Recipient Option */}
+            <div 
+              onClick={() => onSelectRole('RECIPIENT')}
+              className="group relative bg-white border-2 border-slate-200 hover:border-emerald-500 rounded-2xl p-6 cursor-pointer transition-all duration-300 hover:shadow-xl flex flex-col justify-between overflow-hidden"
+            >
+              <div className="absolute top-0 right-0 w-28 h-28 bg-emerald-50 rounded-full -mr-8 -mt-8 group-hover:scale-110 transition-transform -z-0" />
+              
+              <div className="relative z-10 space-y-3">
+                <div className="w-12 h-12 bg-emerald-100 rounded-2xl flex items-center justify-center text-emerald-600 font-bold group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                  <Icons.User className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="text-lg font-bold text-slate-900">수급자 모드</h2>
+                    <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-semibold border border-emerald-200">음식 신청</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                    주변 급식/나눔 음식을 <strong>GPS 지도 & 도보 픽업</strong>(생필품 포인트 적립) 또는 <strong>이웃 배달 지원</strong> 중 선택하세요.
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative z-10 mt-6 pt-3 border-t border-slate-100 flex items-center justify-between text-emerald-600 font-bold text-xs">
+                <span>지도 & 잔반 목록 둘러보기</span>
+                <Icons.ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </div>
+
+            {/* Deliverer Option */}
+            <div 
+              onClick={() => onSelectRole('DELIVERER')}
+              className="group relative bg-white border-2 border-slate-200 hover:border-amber-500 rounded-2xl p-6 cursor-pointer transition-all duration-300 hover:shadow-xl flex flex-col justify-between overflow-hidden"
+            >
+              <div className="absolute top-0 right-0 w-28 h-28 bg-amber-50 rounded-full -mr-8 -mt-8 group-hover:scale-110 transition-transform -z-0" />
+              
+              <div className="relative z-10 space-y-3">
+                <div className="w-12 h-12 bg-amber-100 rounded-2xl flex items-center justify-center text-amber-600 font-bold group-hover:bg-amber-500 group-hover:text-slate-950 transition-colors">
+                  <Icons.Bike className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="text-lg font-bold text-slate-900">배달자 모드</h2>
+                    <span className="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-semibold border border-amber-200">이웃 봉사</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                    복지관에 도착한 나눔 음식을 자택까지 전달해 주고, <strong>소상공인 식사 쿠폰 & 생필품 혜택</strong>을 받으세요!
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative z-10 mt-6 pt-3 border-t border-slate-100 flex items-center justify-between text-amber-600 font-bold text-xs">
+                <span>배달 봉사 & 포인트 혜택 보기</span>
+                <Icons.ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </div>
+
+            {/* Provider Option */}
+            <div 
+              onClick={() => onSelectRole('PROVIDER')}
+              className="group relative bg-white border-2 border-slate-200 hover:border-indigo-500 rounded-2xl p-6 cursor-pointer transition-all duration-300 hover:shadow-xl flex flex-col justify-between overflow-hidden"
+            >
+              <div className="absolute top-0 right-0 w-28 h-28 bg-indigo-50 rounded-full -mr-8 -mt-8 group-hover:scale-110 transition-transform -z-0" />
+              
+              <div className="relative z-10 space-y-3">
+                <div className="w-12 h-12 bg-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600 font-bold group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                  <Icons.Building2 className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="text-lg font-bold text-slate-900">배급자 모드</h2>
+                    <span className="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-semibold border border-indigo-200">잔반 등록</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                    학교 급식실이나 소상공인 식당/빵집의 남아있는 안전한 정성 음식을 지역 복지관 수령지로 등록합니다.
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative z-10 mt-6 pt-3 border-t border-slate-100 flex items-center justify-between text-indigo-600 font-bold text-xs">
+                <span>급식 / 나눔 잔반 등록</span>
+                <Icons.ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function RecipientView({
+      activeTab,
+      setActiveTab,
+      items,
+      stepsToday,
+      stepPoints,
+      isSimulatingWalk,
+      setIsSimulatingWalk,
+      onSelectItem,
+      myReservations,
+      onAdvance,
+      redeemedRewards,
+      onRedeemEssential,
+      userLocation
+    }) {
+      return (
+        <div className="space-y-6">
+          {/* Walking Point Banner */}
+          <div className="bg-gradient-to-r from-emerald-800 via-teal-900 to-slate-900 text-white rounded-3xl p-5 sm:p-7 shadow-lg relative overflow-hidden">
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-400 text-slate-950 flex items-center gap-1">
+                    <Icons.Footprints className="w-3.5 h-3.5" /> 도보 픽업 리워드
+                  </span>
+                  <span className="text-xs text-emerald-200">직접 걸어서 잔반을 픽업하면 생필품 교환 포인트 적립!</span>
+                </div>
+
+                <div className="flex items-baseline gap-4">
+                  <div>
+                    <span className="text-3xl sm:text-4xl font-black text-emerald-300">{stepsToday.toLocaleString()}</span>
+                    <span className="text-xs text-slate-300 ml-1">오늘 걸음 수</span>
+                  </div>
+                  <div className="border-l border-emerald-700 pl-4">
+                    <span className="text-2xl sm:text-3xl font-black text-amber-400">{stepPoints.toLocaleString()} P</span>
+                    <span className="text-xs text-slate-300 ml-1">보유 리워드 포인트</span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setIsSimulatingWalk(!isSimulatingWalk)}
+                className={`px-4 py-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer ${
+                  isSimulatingWalk
+                    ? 'bg-rose-500 hover:bg-rose-600 text-white animate-pulse'
+                    : 'bg-emerald-400 hover:bg-emerald-300 text-slate-950'
+                }`}
+              >
+                <Icons.Footprints className="w-4 h-4" />
+                <span>{isSimulatingWalk ? '🚶 도보 측정 중... (클릭 시 정지)' : '🚶 픽업 도보 시뮬레이션 시작'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Recipient Navigation Tabs */}
+          <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
+            <button
+              onClick={() => setActiveTab('ITEMS')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                activeTab === 'ITEMS' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200/60'
+              }`}
+            >
+              <Icons.Utensils className="w-4 h-4" />
+              <span>잔반 나눔 목록 ({items.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('MAP')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                activeTab === 'MAP' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200/60'
+              }`}
+            >
+              <Icons.MapIcon className="w-4 h-4 text-emerald-400" />
+              <span>📍 내 주변 GPS 지도 보기</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('MY_REQUESTS')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap relative cursor-pointer ${
+                activeTab === 'MY_REQUESTS' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200/60'
+              }`}
+            >
+              <Icons.Clock className="w-4 h-4" />
+              <span>내 신청 내역</span>
+              {myReservations.length > 0 && (
+                <span className="w-4 h-4 bg-emerald-500 text-white text-[10px] font-extrabold rounded-full flex items-center justify-center ml-1">
+                  {myReservations.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab('REWARDS')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                activeTab === 'REWARDS' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200/60'
+              }`}
+            >
+              <Icons.Gift className="w-4 h-4 text-amber-400" />
+              <span>생필품 교환소 ({stepPoints}P)</span>
+            </button>
+          </div>
+
+          {activeTab === 'ITEMS' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {items.map((item) => (
+                <div key={item.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
+                  <div>
+                    <div className="relative h-40 bg-slate-100">
+                      <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
+                      <span className={`absolute top-3 left-3 text-[10px] font-extrabold px-2.5 py-1 rounded-md shadow-xs ${
+                        item.providerType === 'SCHOOL' ? 'bg-indigo-600 text-white' : 'bg-emerald-600 text-white'
+                      }`}>
+                        {item.providerType === 'SCHOOL' ? '🏫 학교 급식실' : '🏪 소상공인 식당/빵집'}
+                      </span>
+                      <span className="absolute bottom-3 right-3 text-[11px] font-bold bg-slate-900/80 text-white px-2.5 py-1 rounded-md backdrop-blur-xs">
+                        남은 잔반: {item.portionsLeft}인분
+                      </span>
+                    </div>
+
+                    <div className="p-4 space-y-3">
+                      <div>
+                        <span className="text-xs font-bold text-emerald-700">{item.providerName}</span>
+                        <h3 className="font-bold text-slate-900 text-sm mt-0.5 line-clamp-1">{item.title}</h3>
+                      </div>
+
+                      <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{item.description}</p>
+
+                      <div className="space-y-1.5 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1 text-slate-500">
+                            <Icons.Footprints className="w-3.5 h-3.5 text-emerald-600" /> 도보 이동:
+                          </span>
+                          <strong className="text-slate-800">약 {item.walkTimeMinutes}분 ({item.walkDistanceMeters}m)</strong>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="flex items-center gap-1 text-slate-500">
+                            <Icons.Bike className="w-3.5 h-3.5 text-blue-600" /> 라이더 배달:
+                          </span>
+                          <strong className="text-slate-800">약 {item.deliveryTimeMinutes}분 예상</strong>
+                        </div>
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="text-slate-400">지정 복지관:</span>
+                          <span className="font-bold text-slate-700">{item.welfareCenter}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-4 pt-0">
+                    <button
+                      onClick={() => onSelectItem(item)}
+                      className="w-full py-2.5 bg-slate-900 hover:bg-emerald-600 text-white font-bold rounded-xl text-xs transition-colors flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                    >
+                      <span>수령 신청하기 (도보/배달 선택)</span>
+                      <Icons.ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === 'MAP' && (
+            <MapViewComponent 
+              items={items}
+              welfareCenters={WELFARE_CENTERS}
+              userLocation={userLocation}
+              myReservations={myReservations}
+              onSelectItem={(item) => onSelectItem(item)}
+            />
+          )}
+
+          {activeTab === 'MY_REQUESTS' && (
+            <MyRequestsView reservations={myReservations} onAdvance={onAdvance} />
+          )}
+
+          {activeTab === 'REWARDS' && (
+            <EssentialsStoreView 
+              stepPoints={stepPoints}
+              redeemedRewards={redeemedRewards}
+              onRedeemEssential={onRedeemEssential}
+            />
+          )}
+        </div>
+      );
+    }
+
+    function MapViewComponent({ items, welfareCenters, userLocation, myReservations, onSelectItem }) {
+      const [filterType, setFilterType] = useState('ALL'); // 'ALL' | 'SCHOOL' | 'SMALL_BUSINESS' | 'WELFARE'
+      const [selectedPin, setSelectedPin] = useState(null);
+
+      const filteredItems = items.filter((item) => {
+        if (filterType === 'ALL') return true;
+        if (filterType === 'SCHOOL') return item.providerType === 'SCHOOL';
+        if (filterType === 'SMALL_BUSINESS') return item.providerType === 'SMALL_BUSINESS';
+        return true;
+      });
+
+      return (
+        <div className="space-y-4">
+          {/* Map Control Bar */}
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold">
+                <Icons.Crosshair className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="text-xs font-bold text-slate-800 block">현재 내 위치 GPS: {userLocation.address}</span>
+                <span className="text-[11px] text-slate-500">반경 1.5km 내 잔반 배급처 & 지정 복지관 위치</span>
+              </div>
+            </div>
+
+            {/* Filter Buttons */}
+            <div className="flex items-center gap-1 overflow-x-auto w-full sm:w-auto">
+              {[
+                { id: 'ALL', label: '전체 보기' },
+                { id: 'SCHOOL', label: '🏫 학교 급식' },
+                { id: 'SMALL_BUSINESS', label: '🏪 소상공인' },
+                { id: 'WELFARE', label: '🏛️ 복지관' }
+              ].map((btn) => (
+                <button
+                  key={btn.id}
+                  onClick={() => setFilterType(btn.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                    filterType === btn.id
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Interactive Canvas GPS Map Simulation */}
+          <div className="relative w-full h-[420px] bg-slate-900 rounded-3xl overflow-hidden border border-slate-800 shadow-lg">
+            {/* Map Grid Background Graphics */}
+            <div className="absolute inset-0 bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:20px_20px] opacity-40" />
+            
+            {/* Map Road SVG Overlay */}
+            <svg className="absolute inset-0 w-full h-full opacity-30" pointerEvents="none">
+              <path d="M 50 100 Q 250 180 500 120 T 900 250" fill="none" stroke="#64748b" strokeWidth="12" />
+              <path d="M 200 0 L 200 450" fill="none" stroke="#475569" strokeWidth="8" />
+              <path d="M 600 0 L 600 450" fill="none" stroke="#475569" strokeWidth="8" />
+              <path d="M 0 300 L 900 300" fill="none" stroke="#64748b" strokeWidth="10" />
+            </svg>
+
+            {/* User GPS Location Marker */}
+            <div 
+              style={{ top: '65%', left: '48%' }} 
+              className="absolute -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center group cursor-pointer"
+              onClick={() => setSelectedPin({ type: 'USER', name: '내 위치', address: userLocation.address })}
+            >
+              <div className="w-10 h-10 rounded-full bg-blue-500/30 animate-ping absolute" />
+              <div className="w-8 h-8 rounded-full bg-blue-600 border-2 border-white text-white flex items-center justify-center shadow-md z-10">
+                <Icons.User className="w-4 h-4" />
+              </div>
+              <span className="text-[10px] font-extrabold bg-blue-900 text-blue-100 px-2 py-0.5 rounded-full mt-1 shadow-xs border border-blue-700">
+                📍 내 위치 (집)
+              </span>
+            </div>
+
+            {/* Food Provider Pins */}
+            {filteredItems.map((item, idx) => {
+              const topPos = `${25 + idx * 22}%`;
+              const leftPos = `${20 + idx * 28}%`;
+
+              return (
+                <div
+                  key={item.id}
+                  style={{ top: topPos, left: leftPos }}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center cursor-pointer group"
+                  onClick={() => setSelectedPin({ ...item, pinType: 'MEAL' })}
+                >
+                  <div className={`p-2 rounded-2xl border-2 shadow-xl transition-transform group-hover:scale-110 flex items-center gap-1.5 ${
+                    item.providerType === 'SCHOOL'
+                      ? 'bg-indigo-600 border-indigo-300 text-white'
+                      : 'bg-emerald-600 border-emerald-300 text-white'
+                  }`}>
+                    <Icons.Utensils className="w-4 h-4" />
+                    <span className="text-[11px] font-extrabold pr-0.5">{item.portionsLeft}인분</span>
+                  </div>
+                  <span className="text-[10px] font-bold bg-slate-900/90 text-slate-100 px-2 py-0.5 rounded-md mt-1 backdrop-blur-xs shadow-xs border border-slate-700">
+                    {item.providerName.split(' ')[0]}
+                  </span>
+                </div>
+              );
+            })}
+
+            {/* Welfare Center Pins */}
+            {(filterType === 'ALL' || filterType === 'WELFARE') && welfareCenters.map((wc, idx) => {
+              const topPos = `${40 + idx * 20}%`;
+              const leftPos = `${35 + idx * 25}%`;
+
+              return (
+                <div
+                  key={wc.id}
+                  style={{ top: topPos, left: leftPos }}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center cursor-pointer group"
+                  onClick={() => setSelectedPin({ ...wc, pinType: 'WELFARE' })}
+                >
+                  <div className="p-2 rounded-2xl bg-amber-500 border-2 border-amber-200 text-slate-950 shadow-xl transition-transform group-hover:scale-110">
+                    <Icons.Building2 className="w-4 h-4" />
+                  </div>
+                  <span className="text-[10px] font-bold bg-amber-950 text-amber-200 px-2 py-0.5 rounded-md mt-1 border border-amber-800">
+                    🏛️ {wc.name.split(' ')[0]}
+                  </span>
+                </div>
+              );
+            })}
+
+            {/* Selected Pin Info Window */}
+            {selectedPin && (
+              <div className="absolute bottom-4 left-4 right-4 z-30 bg-slate-900/95 backdrop-blur-md text-white p-4 rounded-2xl border border-slate-700 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                      {selectedPin.pinType === 'MEAL' ? '🍱 나눔 잔반' : selectedPin.pinType === 'WELFARE' ? '🏛️ 지정 복지관' : '📍 내 GPS 위치'}
+                    </span>
+                    <span className="text-xs text-slate-400">{selectedPin.address || selectedPin.providerName}</span>
+                  </div>
+                  <h4 className="font-bold text-sm text-white">{selectedPin.title || selectedPin.name}</h4>
+                  {selectedPin.portionsLeft && (
+                    <p className="text-xs text-emerald-400">
+                      남은 수량: {selectedPin.portionsLeft}인분 · 도보 약 {selectedPin.walkTimeMinutes}분 소요
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <button 
+                    onClick={() => setSelectedPin(null)}
+                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs rounded-xl text-slate-300 cursor-pointer"
+                  >
+                    닫기
+                  </button>
+                  {selectedPin.pinType === 'MEAL' && (
+                    <button
+                      onClick={() => {
+                        const mealItem = items.find(i => i.id === selectedPin.id);
+                        if (mealItem) onSelectItem(mealItem);
+                      }}
+                      className="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl shadow-md cursor-pointer"
+                    >
+                      수령 신청하기
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function EssentialsStoreView({ stepPoints, redeemedRewards, onRedeemEssential }) {
+      return (
+        <div className="space-y-6">
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3">
+            <Icons.Gift className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+            <div className="text-xs text-emerald-900 space-y-1">
+              <p className="font-bold">도보 픽업 걸음수 리워드 생필품 교환소</p>
+              <p className="text-emerald-800 leading-relaxed">
+                잔반을 도보로 픽업하며 모은 포인트로 생활에 꼭 필요한 쌀, 휴지, 세제 등 생필품을 교환 신청하세요!
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {DAILY_ESSENTIALS.map((item) => (
+              <div key={item.id} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 flex flex-col justify-between shadow-xs">
+                <div className="space-y-2">
+                  <img src={item.imageUrl} alt={item.title} className="w-full h-32 object-cover rounded-xl" />
+                  <div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">{item.category}</span>
+                    <h4 className="font-bold text-slate-900 text-sm mt-1">{item.title}</h4>
+                  </div>
+                  <p className="text-xs text-slate-500">{item.description}</p>
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-500">필요 포인트</span>
+                    <span className="font-extrabold text-emerald-700">{item.pointsRequired} P</span>
+                  </div>
+                  <button
+                    onClick={() => onRedeemEssential(item)}
+                    disabled={stepPoints < item.pointsRequired}
+                    className={`w-full py-2 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-1 ${
+                      stepPoints >= item.pointsRequired
+                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs cursor-pointer'
+                        : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                    }`}
+                  >
+                    <span>{stepPoints >= item.pointsRequired ? '생필품 교환 신청' : '포인트 부족'}</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {redeemedRewards.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+              <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <Icons.CheckCircle2 className="w-4 h-4 text-emerald-600" /> 내 생필품 수령 교환권 ({redeemedRewards.length}건)
+              </h3>
+              <div className="space-y-2">
+                {redeemedRewards.map((reward, index) => (
+                  <div key={index} className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between text-xs">
+                    <div>
+                      <strong className="text-slate-900 block">{reward.title}</strong>
+                      <span className="text-slate-500 text-[11px]">{reward.redeemedAt} 신청</span>
+                    </div>
+                    <span className="font-mono font-bold bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-md">
+                      코드: {reward.claimCode}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function DelivererView({
+      delivererTab,
+      setDelivererTab,
+      reservations,
+      delivererPoints,
+      completedCount,
+      onAcceptDelivery,
+      onUpdateStatus,
+      redeemedVouchers,
+      onDelivererRedeem
+    }) {
+      const [selectedTransport, setSelectedTransport] = useState('도보');
+
+      const waitingDeliveries = reservations.filter(
+        (r) => r.receiveType === 'DELIVERY' && (r.status === 'WAITING_FOR_DELIVERER' || r.status === 'REQUESTED')
+      );
+
+      const myDeliveries = reservations.filter(
+        (r) => r.receiveType === 'DELIVERY' && (r.status === 'DELIVERING' || r.status === 'PICKED_UP' || r.status === 'COMPLETED')
+      );
+
+      return (
+        <div className="space-y-6">
+          <div className="bg-gradient-to-r from-amber-900 via-orange-950 to-slate-900 text-white rounded-3xl p-5 sm:p-7 shadow-lg relative overflow-hidden">
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 flex items-center gap-1">
+                    <Icons.HeartHandshake className="w-3.5 h-3.5" /> 따뜻한 이웃 배달원 히어로
+                  </span>
+                  <span className="text-xs text-amber-200">
+                    취약계층을 위한 자발적 배달 봉사
+                  </span>
+                </div>
+
+                <div className="flex items-baseline gap-4">
+                  <div>
+                    <span className="text-3xl font-extrabold text-amber-400">{delivererPoints.toLocaleString()}</span>
+                    <span className="text-xs text-slate-300 ml-1">봉사 포인트</span>
+                  </div>
+                  <div className="border-l border-amber-700/60 pl-4">
+                    <span className="text-2xl font-extrabold text-white">{completedCount}회</span>
+                    <span className="text-xs text-slate-300 ml-1">누적 배달 봉사</span>
+                  </div>
+                </div>
+
+                <p className="text-xs text-slate-300 max-w-lg">
+                  이동이 어려운 독거어르신, 장애인 가구 등에 나눔 음식을 전달하고, <strong>소상공인 식사 쿠폰 및 감사 생필품</strong>으로 보람을 나누세요!
+                </p>
+              </div>
+
+              <div className="bg-white/10 p-3 rounded-2xl backdrop-blur-xs border border-white/10 space-y-2">
+                <span className="text-xs font-bold text-amber-200 block">내 이동 수단 선택</span>
+                <div className="flex items-center gap-1.5">
+                  {[
+                    { name: '도보', icon: Icons.Footprints },
+                    { name: '자전거', icon: Icons.Bike },
+                    { name: '킥보드', icon: Icons.Compass },
+                    { name: '오토바이/차량', icon: Icons.Car }
+                  ].map((m) => {
+                    const IconComp = m.icon;
+                    const isSelected = selectedTransport === m.name;
+                    return (
+                      <button
+                        key={m.name}
+                        onClick={() => setSelectedTransport(m.name)}
+                        className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-amber-400 text-slate-950 shadow-sm'
+                            : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300'
+                        }`}
+                      >
+                        <IconComp className="w-3.5 h-3.5" />
+                        <span>{m.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
+            <button
+              onClick={() => setDelivererTab('AVAILABLE')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                delivererTab === 'AVAILABLE'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-200/60'
+              }`}
+            >
+              <Icons.Bike className="w-4 h-4" />
+              <span>신청된 배달 대기 목록</span>
+              {waitingDeliveries.length > 0 && (
+                <span className="w-4 h-4 bg-amber-500 text-slate-950 text-[10px] font-black rounded-full flex items-center justify-center ml-1">
+                  {waitingDeliveries.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setDelivererTab('MY_DELIVERIES')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                delivererTab === 'MY_DELIVERIES'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-200/60'
+              }`}
+            >
+              <Icons.CheckCircle className="w-4 h-4" />
+              <span>내 진행/완료 배달 ({myDeliveries.length})</span>
+            </button>
+
+            <button
+              onClick={() => setDelivererTab('DELIVERER_REWARDS')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                delivererTab === 'DELIVERER_REWARDS'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-200/60'
+              }`}
+            >
+              <Icons.Gift className="w-4 h-4 text-amber-400" />
+              <span>봉사 포인트 혜택 & 소상공인 쿠폰 ({delivererPoints}P)</span>
+            </button>
+          </div>
+
+          {delivererTab === 'AVAILABLE' && (
+            <div className="space-y-4">
+              {waitingDeliveries.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
+                  <Icons.ShieldCheck className="w-12 h-12 text-slate-300 mx-auto" />
+                  <h3 className="font-bold text-slate-800 text-sm">현재 대기 중인 배달 요청이 없습니다</h3>
+                  <p className="text-xs text-slate-500">취약계층 수급자가 [배달로 받기]를 신청하면 이곳에 실시간으로 등록됩니다.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {waitingDeliveries.map((res) => (
+                    <div key={res.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 flex flex-col justify-between">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] bg-amber-100 text-amber-900 font-extrabold px-2.5 py-1 rounded-md flex items-center gap-1 border border-amber-200">
+                            <Icons.Clock className="w-3 h-3 text-amber-600" /> 매칭 대기 중
+                          </span>
+                          <span className="text-xs font-bold text-slate-400">{res.requestedAt}</span>
+                        </div>
+
+                        <div>
+                          <span className="text-xs font-bold text-emerald-700">{res.providerName}</span>
+                          <h4 className="font-bold text-slate-900 text-base">{res.title}</h4>
+                        </div>
+
+                        <div className="bg-slate-50 rounded-xl p-3 space-y-2 text-xs text-slate-700 border border-slate-100">
+                          <div className="flex items-start gap-2">
+                            <Icons.Building2 className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                            <div>
+                              <strong className="block text-slate-900">픽업 장소 (출발지):</strong>
+                              <span>{res.welfareCenter}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-start gap-2 pt-1 border-t border-slate-200/60">
+                            <Icons.MapPin className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                            <div>
+                              <strong className="block text-slate-900">도착 장소 (배달지):</strong>
+                              <span>{res.recipientAddress || '서울시 종로구 취약계층 자택'}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => onAcceptDelivery(res.id, selectedTransport)}
+                        className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-sm transition-colors mt-2 cursor-pointer"
+                      >
+                        <Icons.Bike className="w-4 h-4" />
+                        <span>이 배달 건 봉사 수락하기 ({selectedTransport} 이동)</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {delivererTab === 'MY_DELIVERIES' && (
+            <div className="space-y-4">
+              {myDeliveries.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
+                  <Icons.Bike className="w-12 h-12 text-slate-300 mx-auto" />
+                  <h3 className="font-bold text-slate-800 text-sm">진행 중이거나 완료된 배달 내역이 없습니다</h3>
+                  <p className="text-xs text-slate-500">[대기 목록]에서 봉사 배달을 수락해 보세요.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {myDeliveries.map((res) => {
+                    const isDelivering = res.status === 'DELIVERING';
+                    const isPickedUp = res.status === 'PICKED_UP';
+                    const isCompleted = res.status === 'COMPLETED';
+
+                    return (
+                      <div key={res.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="text-xs font-bold text-emerald-700">{res.providerName}</span>
+                              <span className="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded border border-amber-200">
+                                수단: {res.transportationMode || '도보'}
+                              </span>
+                            </div>
+                            <h4 className="font-bold text-slate-900 text-base">{res.title}</h4>
+                          </div>
+
+                          <div className="text-right">
+                            <span className={`text-xs font-extrabold px-3 py-1 rounded-full ${
+                              isCompleted ? 'bg-slate-900 text-white' : 'bg-amber-400 text-slate-950 animate-pulse'
+                            }`}>
+                              {isDelivering && '복지관 수거 이동 중'}
+                              {isPickedUp && '수거 완료 ➔ 배달지로 이동 중'}
+                              {isCompleted && '배달 완료 (+250P 적립됨)'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                          <div>
+                            <span className="text-slate-500 block text-[11px]">🏛️ 수거할 복지관</span>
+                            <strong className="text-slate-900">{res.welfareCenter}</strong>
+                          </div>
+
+                          <div>
+                            <span className="text-slate-500 block text-[11px]">🏠 취약계층 자택 주소</span>
+                            <strong className="text-slate-900">{res.recipientAddress}</strong>
+                          </div>
+                        </div>
+
+                        {!isCompleted && (
+                          <div className="flex items-center justify-end gap-2 pt-1">
+                            {isDelivering && (
+                              <button
+                                onClick={() => onUpdateStatus(res.id, 'PICKED_UP')}
+                                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <Icons.Package className="w-4 h-4" />
+                                <span>1. 복지관에서 음식 수거 완료</span>
+                              </button>
+                            )}
+
+                            {isPickedUp && (
+                              <button
+                                onClick={() => onUpdateStatus(res.id, 'COMPLETED')}
+                                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <Icons.CheckCircle2 className="w-4 h-4" />
+                                <span>2. 취약계층 전달 완료 처리 (+250P)</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {delivererTab === 'DELIVERER_REWARDS' && (
+            <DelivererRewardsStore 
+              delivererPoints={delivererPoints}
+              redeemedVouchers={redeemedVouchers}
+              onDelivererRedeem={onDelivererRedeem}
+            />
+          )}
+        </div>
+      );
+    }
+
+    function DelivererRewardsStore({ delivererPoints, redeemedVouchers, onDelivererRedeem }) {
+      return (
+        <div className="space-y-6">
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+            <Icons.Sparkles className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+            <div className="text-xs text-amber-900 space-y-1">
+              <p className="font-bold">따뜻한 이웃 봉사자를 위한 감사 혜택 스토어</p>
+              <p className="text-amber-800 leading-relaxed">
+                취약계층을 위해 마음을 모아주신 배달 봉사자분들께 지역 소상공인 가맹점 식사/카페 쿠폰 및 감사 생필품을 선물해 드립니다.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {DELIVERER_VOUCHERS.map((voucher) => (
+              <div key={voucher.id} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 flex flex-col justify-between shadow-xs">
+                <div className="space-y-2">
+                  <div className="relative h-32 rounded-xl overflow-hidden bg-slate-100">
+                    <img src={voucher.imageUrl} alt={voucher.title} className="w-full h-full object-cover" />
+                    <span className="absolute top-2 left-2 text-[10px] font-extrabold px-2 py-0.5 rounded bg-slate-900/80 text-amber-300">
+                      {voucher.category}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-amber-800 block">{voucher.providerName}</span>
+                    <h4 className="font-bold text-slate-900 text-sm mt-0.5">{voucher.title}</h4>
+                  </div>
+                  <p className="text-xs text-slate-500 line-clamp-2">{voucher.description}</p>
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-500">필요 봉사 포인트</span>
+                    <span className="font-extrabold text-amber-600">{voucher.pointsRequired} P</span>
+                  </div>
+                  <button
+                    onClick={() => onDelivererRedeem(voucher)}
+                    disabled={delivererPoints < voucher.pointsRequired}
+                    className={`w-full py-2 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-1 ${
+                      delivererPoints >= voucher.pointsRequired
+                        ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xs cursor-pointer'
+                        : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                    }`}
+                  >
+                    <span>{delivererPoints >= voucher.pointsRequired ? '쿠폰/생필품 교환받기' : '포인트 부족'}</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {redeemedVouchers && redeemedVouchers.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+              <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <Icons.Gift className="w-4 h-4 text-amber-600" /> 내 발급 쿠폰 & 생필품 내역 ({redeemedVouchers.length}건)
+              </h3>
+              <div className="space-y-2">
+                {redeemedVouchers.map((item, index) => (
+                  <div key={index} className="p-3 bg-amber-50/60 rounded-xl border border-amber-200/60 flex items-center justify-between text-xs">
+                    <div>
+                      <strong className="text-slate-900 block">{item.title}</strong>
+                      <span className="text-slate-500 text-[11px]">{item.providerName} · {item.redeemedAt} 발급</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="font-mono font-bold bg-amber-200 text-amber-950 px-2.5 py-1 rounded-md text-xs block">
+                        {item.couponCode}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function MyRequestsView({ reservations, onAdvance }) {
+      if (reservations.length === 0) {
+        return (
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
+            <Icons.Utensils className="w-12 h-12 text-slate-300 mx-auto" />
+            <h3 className="font-bold text-slate-800 text-sm">신청한 내역이 없습니다</h3>
+            <p className="text-xs text-slate-500">주변 학교 급식 및 소상공인 나눔 음식을 신청해 보세요.</p>
+          </div>
+        );
+      }
+
+      return (
+        <div className="space-y-4">
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3">
+            <Icons.Truck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+            <div className="text-xs text-emerald-900 space-y-1">
+              <p className="font-bold">외부 전문 물류 배송 & 라이더 배차 시스템</p>
+              <p className="text-emerald-800 leading-relaxed">
+                신청하신 잔반은 외부 물류팀이 지정 복지관으로 이송합니다. <strong>[걸어가서 받기]</strong>의 도보 소요시간 및 <strong>[배달 받기]</strong>의 라이더 실시간 배송 소요시간을 확인해 보세요!
+              </p>
+            </div>
+          </div>
+
+          {reservations.map((res) => {
+            const isRequested = res.status === 'REQUESTED';
+            const isTransporting = res.status === 'TRANSPORTING';
+            const isReady = res.status === 'READY_FOR_PICKUP';
+            const isCompleted = res.status === 'COMPLETED';
+            const isWalk = res.receiveType === 'WALK';
+
+            return (
+              <div key={res.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[11px] font-bold text-emerald-700">{res.providerName}</span>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                        isWalk ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-blue-100 text-blue-800 border border-blue-200'
+                      }`}>
+                        {isWalk ? '🚶 걸어가서 픽업 (+150P)' : '🛵 라이더 배달 받기'}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-slate-900 text-base">{res.title}</h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs bg-slate-100 font-mono px-2.5 py-1 rounded-md text-slate-700 font-bold border border-slate-200">
+                      수령 코드: {res.pickupCode}
+                    </span>
+                  </div>
+                </div>
+
+                <div className={`rounded-xl p-3 text-xs flex items-center justify-between font-medium ${
+                  isWalk ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-blue-50 border border-blue-200 text-blue-900'
+                }`}>
+                  <div className="flex items-center gap-2">
+                    {isWalk ? <Icons.Footprints className="w-4 h-4 text-emerald-600" /> : <Icons.Bike className="w-4 h-4 text-blue-600 animate-pulse" />}
+                    <span>
+                      {isWalk 
+                        ? `도보 이동 소요: 약 ${res.walkTimeMinutes || 12}분 (${res.walkDistanceMeters || 850}m)`
+                        : `라이더 배송 도착 예정: 약 ${res.deliveryTimeMinutes || 18}분 (기사 배치 완료)`
+                      }
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-center py-1">
+                  <div className={`p-2.5 rounded-xl border text-xs ${isRequested ? 'bg-amber-50 border-amber-300 font-bold text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
+                    <span>1. 신청 완료</span>
+                  </div>
+                  <div className={`p-2.5 rounded-xl border text-xs ${isTransporting ? 'bg-blue-50 border-blue-300 font-bold text-blue-900 animate-pulse' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
+                    <span>2. 복지관 이송 중</span>
+                  </div>
+                  <div className={`p-2.5 rounded-xl border text-xs ${isReady ? 'bg-emerald-50 border-emerald-300 font-bold text-emerald-900 animate-bounce' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
+                    <span>3. {isWalk ? '복지관 도착 (도보픽업)' : '배달 출발 준비'}</span>
+                  </div>
+                  <div className={`p-2.5 rounded-xl border text-xs ${isCompleted ? 'bg-slate-900 border-slate-900 font-bold text-white' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
+                    <span>4. {isWalk ? '픽업 완료' : '배달 완료'}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 text-xs">
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <Icons.Building2 className="w-4 h-4 text-slate-400" />
+                    <span>관련 복지관: <strong className="text-slate-900">{res.welfareCenter}</strong></span>
+                  </div>
+
+                  {!isCompleted && (
+                    <button
+                      onClick={() => onAdvance(res.id)}
+                      className="px-4 py-2 bg-slate-900 hover:bg-emerald-600 text-white font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+                    >
+                      <Icons.RefreshCw className="w-3.5 h-3.5" />
+                      <span>
+                        {isRequested && '물류 배송 시작 처리'}
+                        {isTransporting && (isWalk ? '복지관 도착 시뮬레이션' : '배달원 출발 처리')}
+                        {isReady && (isWalk ? '걸어가서 픽업 완료 (+150P 적립)' : '수령 완료 처리')}
+                      </span>
+                    </button>
+                  )}
+
+                  {isCompleted && (
+                    <div className="flex items-center gap-1 text-emerald-700 font-bold">
+                      <Icons.CheckCircle2 className="w-4 h-4" /> {isWalk ? '픽업 완료 & 걸음 포인트 적립 완료' : '수령 완료'}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    function ProviderView({ providerTab, setProviderTab, items, setItems, showToast }) {
+      const [formData, setFormData] = useState({
+        title: '',
+        providerName: '',
+        providerType: 'SCHOOL',
+        portionsLeft: 10,
+        address: '',
+        welfareCenter: WELFARE_CENTERS[0].name,
+        pickupWindow: '오늘 16:30 ~ 18:00',
+        description: ''
+      });
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!formData.title || !formData.providerName) {
+          showToast('⚠️ 음식명과 기관/매장명을 입력해 주세요.');
+          return;
+        }
+
+        const selectedWelfare = WELFARE_CENTERS.find(w => w.name === formData.welfareCenter) || WELFARE_CENTERS[0];
+
+        const newItem = {
+          id: `item-${Date.now()}`,
+          title: formData.title,
+          providerName: formData.providerName,
+          providerType: formData.providerType,
+          portionsLeft: Number(formData.portionsLeft),
+          totalPortions: Number(formData.portionsLeft),
+          address: formData.address || '서울시 종로구',
+          lat: 37.576 + (Math.random() * 0.01 - 0.005),
+          lng: 126.988 + (Math.random() * 0.01 - 0.005),
+          welfareCenter: formData.welfareCenter,
+          welfareLat: selectedWelfare.lat,
+          welfareLng: selectedWelfare.lng,
+          pickupWindow: formData.pickupWindow,
+          expiryMinutes: 120,
+          walkTimeMinutes: 10 + Math.floor(Math.random() * 8),
+          walkDistanceMeters: 600 + Math.floor(Math.random() * 500),
+          deliveryTimeMinutes: 15 + Math.floor(Math.random() * 10),
+          imageUrl: formData.providerType === 'SCHOOL' 
+            ? 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80'
+            : 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80',
+          description: formData.description || '정성을 담아 준비한 따뜻한 당일 음식입니다.',
+          createdAt: '방금 전'
+        };
+
+        setItems([newItem, ...items]);
+        showToast('🍱 급식 잔반 및 나눔 음식이 성공적으로 등록되었습니다!');
+        setFormData({
+          title: '',
+          providerName: '',
+          providerType: 'SCHOOL',
+          portionsLeft: 10,
+          address: '',
+          welfareCenter: WELFARE_CENTERS[0].name,
+          pickupWindow: '오늘 16:30 ~ 18:00',
+          description: ''
+        });
+        setProviderTab('MANAGE');
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+            <button
+              onClick={() => setProviderTab('REGISTER')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                providerTab === 'REGISTER'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-200/60'
+              }`}
+            >
+              <Icons.PlusCircle className="w-4 h-4" />
+              <span>잔반 / 나눔 음식 등록</span>
+            </button>
+
+            <button
+              onClick={() => setProviderTab('MANAGE')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                providerTab === 'MANAGE'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-200/60'
+              }`}
+            >
+              <Icons.Building2 className="w-4 h-4" />
+              <span>내 등록 잔반 현황 ({items.length})</span>
+            </button>
+          </div>
+
+          {providerTab === 'REGISTER' && (
+            <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
+              <div className="border-b border-slate-100 pb-3">
+                <h2 className="text-base font-bold text-slate-900">학교 급식 & 소상공인 잔반 등록하기</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  등록하신 잔반은 외부 전문 물류 배송팀이 지정된 복지관으로 수거 및 배송을 담당합니다.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">구분</label>
+                  <select
+                    value={formData.providerType}
+                    onChange={(e) => setFormData({ ...formData, providerType: e.target.value })}
+                    className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer"
+                  >
+                    <option value="SCHOOL">🏫 초/중/고등학교 급식실</option>
+                    <option value="SMALL_BUSINESS">🏪 소상공인 (식당/베이커리)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">기관/매장명</label>
+                  <input
+                    type="text"
+                    placeholder="예: 서울 중앙고등학교 급식실"
+                    value={formData.providerName}
+                    onChange={(e) => setFormData({ ...formData, providerName: e.target.value })}
+                    className="w-full text-xs border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">음식 제목</label>
+                  <input
+                    type="text"
+                    placeholder="예: 영양 균형 한식 급식 세트 (제육볶음 & 잡채)"
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    className="w-full text-xs border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">제공 수량 (인분)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={formData.portionsLeft}
+                    onChange={(e) => setFormData({ ...formData, portionsLeft: e.target.value })}
+                    className="w-full text-xs border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">전달할 지역 복지관 (수령지)</label>
+                  <select
+                    value={formData.welfareCenter}
+                    onChange={(e) => setFormData({ ...formData, welfareCenter: e.target.value })}
+                    className="w-full text-xs font-medium border border-slate-300 rounded-xl p-2.5 bg-white focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer"
+                  >
+                    {WELFARE_CENTERS.map((w) => (
+                      <option key={w.name} value={w.name}>{w.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">수령 가능 시간대</label>
+                  <input
+                    type="text"
+                    placeholder="오늘 16:30 ~ 18:00"
+                    value={formData.pickupWindow}
+                    onChange={(e) => setFormData({ ...formData, pickupWindow: e.target.value })}
+                    className="w-full text-xs border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">음식 상세 설명 및 영양 정보</label>
+                  <textarea
+                    rows="3"
+                    placeholder="조리 시각 및 보관 상태, 알레르기 유발 물질 등 특이사항을 적어주세요."
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    className="w-full text-xs border border-slate-300 rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
+              >
+                <Icons.PlusCircle className="w-4 h-4" />
+                <span>급식 잔반 나눔 등록 완료</span>
+              </button>
+            </form>
+          )}
+
+          {providerTab === 'MANAGE' && (
+            <div className="space-y-4">
+              {items.map((item) => (
+                <div key={item.id} className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <img src={item.imageUrl} alt={item.title} className="w-16 h-16 rounded-xl object-cover shrink-0" />
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                        {item.providerType === 'SCHOOL' ? '학교 급식' : '소상공인'}
+                      </span>
+                      <h3 className="font-bold text-slate-900 text-sm">{item.title}</h3>
+                      <p className="text-xs text-slate-500">배송 도착 지정: {item.welfareCenter}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
+                    <div className="text-right">
+                      <span className="text-xs text-slate-500 block">남은 수량</span>
+                      <span className="font-extrabold text-emerald-700 text-base">{item.portionsLeft} / {item.totalPortions}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function MealDetailModal({ item, onClose, onConfirm }) {
+      const [receiveType, setReceiveType] = useState('WALK');
+
+      return (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden my-auto shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+            
+            {/* Header Image & Close Button */}
+            <div className="relative h-40 sm:h-48 bg-slate-100 shrink-0">
+              <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
+              
+              <button 
+                onClick={onClose}
+                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-900/80 text-white font-bold text-sm flex items-center justify-center hover:bg-slate-900 cursor-pointer shadow-md transition-transform hover:scale-105"
+              >
+                <Icons.X className="w-4 h-4" />
+              </button>
+
+              <div className="absolute bottom-3 left-4 right-4 text-white">
+                <span className="text-[10px] bg-emerald-500 text-slate-950 font-extrabold px-2 py-0.5 rounded shadow-xs inline-block mb-1">
+                  남은 수량 {item.portionsLeft}인분
+                </span>
+                <h2 className="text-base sm:text-lg font-extrabold text-white leading-tight line-clamp-1">{item.title}</h2>
+                <p className="text-xs text-slate-300 font-medium">{item.providerName}</p>
+              </div>
+            </div>
+
+            {/* Scrollable Content Container */}
+            <div className="p-5 space-y-4 overflow-y-auto flex-1">
+              <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 text-xs text-slate-600 leading-relaxed">
+                {item.description}
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-800 block">수령 방식 선택 (도보/배달 소요시간)</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  
+                  {/* Option 1: Walk */}
+                  <div 
+                    onClick={() => setReceiveType('WALK')}
+                    className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between space-y-2 ${
+                      receiveType === 'WALK'
+                        ? 'border-emerald-600 bg-emerald-50/70 shadow-xs'
+                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1">
+                        <Icons.Footprints className="w-4 h-4 text-emerald-600" /> 걸어가서 받기
+                      </span>
+                      <span className="text-[10px] bg-amber-500 text-slate-950 font-extrabold px-1.5 py-0.5 rounded">
+                        +150P
+                      </span>
+                    </div>
+
+                    <div className="bg-emerald-100/90 rounded-xl p-2 text-[11px] font-bold text-emerald-900 flex items-center justify-between">
+                      <span>🚶 도보 소요시간</span>
+                      <span className="text-emerald-800 font-extrabold">약 {item.walkTimeMinutes || 12}분 ({item.walkDistanceMeters || 850}m)</span>
+                    </div>
+
+                    <p className="text-[11px] text-slate-500 leading-snug">
+                      복지관에 직접 걸어가서 수령하고 쌀, 휴지 교환용 걸음 포인트를 적립받습니다.
+                    </p>
+                  </div>
+
+                  {/* Option 2: Delivery */}
+                  <div 
+                    onClick={() => setReceiveType('DELIVERY')}
+                    className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between space-y-2 ${
+                      receiveType === 'DELIVERY'
+                        ? 'border-blue-600 bg-blue-50/70 shadow-xs'
+                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1">
+                        <Icons.Bike className="w-4 h-4 text-blue-600" /> 배달로 받기
+                      </span>
+                      <span className="text-[10px] bg-blue-100 text-blue-800 font-bold px-1.5 py-0.5 rounded">
+                        이웃 봉사
+                      </span>
+                    </div>
+
+                    <div className="bg-blue-100/90 rounded-xl p-2 text-[11px] font-bold text-blue-900 flex items-center justify-between">
+                      <span>🛵 라이더 배달 소요</span>
+                      <span className="text-blue-800 font-extrabold">약 {item.deliveryTimeMinutes || 15}분 예상</span>
+                    </div>
+
+                    <p className="text-[11px] text-slate-500 leading-snug">
+                      복지관 수거 후 이웃 라이더 봉사자가 자택 문 앞까지 안전하게 전달해 드립니다.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-2 flex items-center gap-2">
+                <button
+                  onClick={onClose}
+                  className="w-1/3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition-colors cursor-pointer"
+                >
+                  취소
+                </button>
+                <button
+                  onClick={() => onConfirm(item, receiveType)}
+                  className="w-2/3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs shadow-md transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <span>수령 신청 확정하기</span>
+                  <Icons.ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
